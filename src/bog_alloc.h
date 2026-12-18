@@ -16,6 +16,11 @@ void *arena_push(Arena* arena, size_t size);
 void *arena_push_zero(Arena* arena, size_t size);
 void *arena_pop(Arena* arena, size_t size);
 
+#define arena_push_array(arena, type, count) (type *)arena_push((arena), sizeof(type)*(count))
+#define arena_push_array_zero(arena, type, count) (type *)arena_push_zero((arena), sizeof(type)*(count))
+#define arena_push_struct(arena, type) arena_push_array((arena),(type), 1)
+#define arena_push_struct_zero(arena, type) arena_push_array_zero((arena),(type), 1)
+
 #endif /* BOG_ALLOC_H */
 
 #ifdef BOG_ALLOC_IMPLEMENTATION
@@ -39,11 +44,12 @@ void arena_release(Arena* arena){
 void *arena_push(Arena* arena, size_t size){
   assert(arena->pos+size < arena->cap);
   arena->pos += size;
-  return arena->mem + arena->pos;
+  return arena->mem + (arena->pos-size);
 }
 void *arena_push_zero(Arena* arena, size_t size){
-  memset(arena->mem+arena->pos, 0, size);
-  return arena_push(arena, size);
+  void *mem_loc = arena_push(arena, size);
+  memset(mem_loc, 0, size);
+  return mem_loc;
 }
 void *arena_pop(Arena* arena, size_t size){
   assert(arena->pos >= size);
@@ -51,4 +57,4 @@ void *arena_pop(Arena* arena, size_t size){
   return arena->mem + arena->pos;
 }
 
-#endif
+#endif /* BOG_ALLOC_IMPLEMENTATION */
